@@ -1,3 +1,7 @@
+---
+name: write-blog-reference
+description: Reference notes for the write-blog skill.
+---
 # Write Blog — Reference
 
 Annotated examples from the wiphoo.dev blog. Use alongside `SKILL.md`.

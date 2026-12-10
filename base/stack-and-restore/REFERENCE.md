@@ -1,3 +1,7 @@
+---
+name: stack-and-restore-reference
+description: Reference notes for the stack-and-restore skill.
+---
 # Stack And Restore Reference
 
 ## Runtime configuration
