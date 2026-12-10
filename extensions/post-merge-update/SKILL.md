@@ -179,13 +179,22 @@ if [[ "${PR_REPO,,}" == "${LOCAL_REPO,,}" ]]; then
   [[ -z "$(git status --porcelain)" ]] || { echo "❌ Dirty worktree (incl. untracked files) — not switching branches"; exit 1; }  # git switch would carry local edits onto the base branch
   # A bare `git pull` follows the branch's configured upstream, which may be a mirror or fork. Pull from a
   # remote whose URL is verified to be the PR repository instead.
+  PR_HOST=$(gh pr view <number> "${PR_REPO_ARGS[@]}" --json url --jq '.url | capture("^https://(?<h>[^/]+)/").h') \
+    || { echo "❌ Could not resolve the PR host"; exit 1; }
   SYNC_REMOTE=""
   for R in $(git remote); do
-    S=$(git remote get-url "$R" | sed -E 's#(\.git)?/?$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#')
+    U=$(git remote get-url "$R")
+    # owner/repo alone is not enough: a mirror on another host can have the same path
+    case "$U" in
+      "https://$PR_HOST/"*|"https://"*"@$PR_HOST/"*|"ssh://git@$PR_HOST/"*|"git@$PR_HOST:"*) ;;
+      *) continue ;;
+    esac
+    S=$(echo "$U" | sed -E 's#(\.git)?/?$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#')
     [[ "${S,,}" == "${PR_REPO,,}" ]] && { SYNC_REMOTE="$R"; break; }
   done
   [[ -n "$SYNC_REMOTE" ]] || { echo "❌ No remote points to $PR_REPO — not syncing"; exit 1; }
-  git switch <base-branch> && git pull --ff-only "$SYNC_REMOTE" <base-branch>
+  git switch <base-branch> && git pull --ff-only "$SYNC_REMOTE" <base-branch> \
+    || { echo "❌ Could not sync <base-branch> from $SYNC_REMOTE"; exit 1; }
 else
   echo "⚠️ Checkout is $LOCAL_REPO, not $PR_REPO — skipping local sync; run it from a $PR_REPO checkout."
 fi
