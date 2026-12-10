@@ -73,9 +73,14 @@ If ambiguous, ask rather than guess. Prefer GitHub's closing references; otherwi
 ```bash
 # 1. An explicitly supplied work item (quick start `Work item:`) always wins over inference.
 #    WORK_ITEM may be PROJ-123, #42, owner/repo#42, a GitHub issue URL, or a Jira /browse/ URL.
+# The PR URL gives the host (github.com or GitHub Enterprise) and the repository a bare #42 belongs to
+PR_URL=$(gh pr view <number> "${PR_REPO_ARGS[@]}" --json url --jq .url) \
+  || { echo "❌ Could not read the PR URL"; exit 1; }
+PR_HOST=$(echo "$PR_URL" | sed -E 's|^https://([^/]+)/.*|\1|')
+PR_REPO=$(echo "$PR_URL" | sed -E 's|^https://[^/]+/([^/]+/[^/]+)/pull/.*|\1|')
 if [[ -n "${WORK_ITEM:-}" ]]; then
   case "$WORK_ITEM" in
-    https://github.com/*/issues/*) ISSUE_REF=$(echo "$WORK_ITEM" | sed -E 's|https://github\.com/([^/]+/[^/]+)/issues/([0-9]+).*|\1#\2|') ;;
+    "https://$PR_HOST/"*/issues/*) ISSUE_REF=$(echo "$WORK_ITEM" | sed -E 's|https://[^/]+/([^/]+/[^/]+)/issues/([0-9]+).*|\1#\2|') ;;
     */browse/*)                    ISSUE_REF=$(echo "$WORK_ITEM" | sed -E 's|.*/browse/([A-Z][A-Z0-9]+-[0-9]+).*|\1|') ;;
     *)                             ISSUE_REF="$WORK_ITEM" ;;
   esac
@@ -87,18 +92,20 @@ else
   # issue URLs are normalised to owner/repo#N so the referenced repository is kept
   TEXT=$(gh pr view <number> "${PR_REPO_ARGS[@]}" --json headRefName,title,body --jq '[.headRefName, .title, .body] | map(. // "") | join(" ")') \
     || { echo "❌ Could not read PR title/body"; exit 1; }
+  # A bare #42 is rewritten to $PR_REPO#42 so it matches the same issue written as a URL
   CANDIDATES=${CLOSING:-$( {
-      echo "$TEXT" | grep -oE 'https://github\.com/[^/ ]+/[^/ ]+/issues/[0-9]+' \
-        | sed -E 's|https://github\.com/([^/]+/[^/]+)/issues/([0-9]+)|\1#\2|'
-      echo "$TEXT" | grep -oE '([A-Z][A-Z0-9]+-[0-9]+|([[:alnum:]_.-]+/[[:alnum:]_.-]+)?#[0-9]+)'
-    } | sort -u)}
+      echo "$TEXT" | grep -oE "https://${PR_HOST//./\\.}/[^/ ]+/[^/ ]+/issues/[0-9]+" \
+        | sed -E 's|https://[^/]+/([^/]+/[^/]+)/issues/([0-9]+)|\1#\2|'
+      echo "$TEXT" | grep -oE '([A-Z][A-Z0-9]+-[0-9]+|([[:alnum:]_.-]+/[[:alnum:]_.-]+)?#[0-9]+)' \
+        | sed "s|^#|$PR_REPO#|"
+    } | sort -uf)}
   if [[ $(echo "$CANDIDATES" | grep -c .) -ne 1 ]]; then
     echo "❌ Ambiguous or missing work item (candidates: ${CANDIDATES:-none}). Ask the user."; exit 1
   fi
   ISSUE_REF="$CANDIDATES"
 fi
 # A reference like owner/repo#42 keeps its own repository; a bare #42 belongs to the PR's repository
-if [[ "$ISSUE_REF" == */*#* ]]; then ISSUE_REPO="${ISSUE_REF%%#*}"; else ISSUE_REPO="<PR owner/repo>"; fi
+if [[ "$ISSUE_REF" == */*#* ]]; then ISSUE_REPO="${ISSUE_REF%%#*}"; else ISSUE_REPO="$PR_REPO"; fi
 # Jira step 4.1 uses JIRA_ISSUE, so set it whenever the resolved reference is a Jira key
 if [[ "$ISSUE_REF" =~ ^[A-Z][A-Z0-9]+-[0-9]+$ ]]; then JIRA_ISSUE="$ISSUE_REF"; fi
 ```
@@ -171,7 +178,7 @@ If the source supports comments but not status transitions, add the comment and 
 Only synchronize when the current checkout IS the PR's repository. With a PR from another repository (`PR_REPO_ARGS`), `git switch`/`git pull` would touch an unrelated repository's same-named branch:
 
 ```bash
-PR_REPO=$(gh pr view <number> "${PR_REPO_ARGS[@]}" --json url --jq '.url | capture("github.com/(?<r>[^/]+/[^/]+)/pull").r') \
+PR_REPO=$(gh pr view <number> "${PR_REPO_ARGS[@]}" --json url --jq '.url | capture("^https://[^/]+/(?<r>[^/]+/[^/]+)/pull").r') \
   || { echo "❌ Could not resolve the PR repository"; exit 1; }
 LOCAL_REPO=$(gh repo view --json nameWithOwner --jq .nameWithOwner) \
   || { echo "❌ Could not resolve the current checkout's repository"; exit 1; }
