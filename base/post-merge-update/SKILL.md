@@ -45,15 +45,26 @@ Do not assume Jira, Jira status names, or Jira commands for GitHub Issues, GitLa
 
 ### 5. Synchronize the local repository
 
-Before changing branches, check for local modifications and do not discard them. Switch to the merge request's base branch and update it safely:
+Before changing branches, check for local modifications and do not discard them. A bare `git pull` follows the branch's configured upstream, which may be a fork or mirror, so pull only from a remote whose host and repository path match the merge request's repository. If no remote matches, do not sync this checkout.
 
 ```bash
 [[ -z "$(git status --porcelain)" ]] || { echo "❌ Dirty worktree (incl. untracked files) — not switching branches"; exit 1; }  # git switch would carry local edits onto the base branch
-git switch <base-branch>
-git pull --ff-only
+PR_HOST="<host>"              # from the PR/MR URL, e.g. github.com
+PR_REPO="<repository-path>"   # from the PR/MR URL, e.g. owner/repo or group/subgroup/repo
+SYNC_REMOTE=""
+for R in $(git remote); do
+  # Drop a trailing .git or / and any user@ in https:// or ssh:// URLs
+  U=$(git remote get-url "$R" | sed -E 's#(\.git)?/?$##; s#^(https|ssh)://[^/@]+@#\1://#')
+  case "${U,,}" in
+    "https://${PR_HOST,,}/${PR_REPO,,}"|"ssh://${PR_HOST,,}/${PR_REPO,,}"|"git@${PR_HOST,,}:${PR_REPO,,}") SYNC_REMOTE="$R"; break ;;
+  esac
+done
+[[ -n "$SYNC_REMOTE" ]] || { echo "❌ No remote points to $PR_HOST/$PR_REPO — not syncing"; exit 1; }
+git switch <base-branch> && git pull --ff-only "$SYNC_REMOTE" <base-branch> \
+  || { echo "❌ Could not sync <base-branch> from $SYNC_REMOTE"; exit 1; }
 ```
 
-If the worktree is dirty, the branch is unavailable, or the pull cannot fast-forward, stop and report the condition without resetting or overwriting local work.
+If the worktree is dirty, no remote matches, the branch is unavailable, or the pull cannot fast-forward, stop and report the condition without resetting or overwriting local work.
 
 ## Completion Report
 
