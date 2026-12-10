@@ -218,8 +218,10 @@ The loop stops when ANY of these conditions is met:
 # No unresolved threads AND Codex has reviewed the pushed head (zero threads right after a push proves nothing)
 HEAD_SHA=$(git rev-parse HEAD)
 # --paginate: the reviews endpoint returns 30 per page; emit one line per match and count them across all pages
-REVIEWED=$(gh api --paginate /repos/{owner}/{repo}/pulls/{number}/reviews \
-  --jq ".[] | select(.user.login | startswith(\"chatgpt-codex-connector\")) | select(.commit_id == \"$HEAD_SHA\") | .id" | wc -l)
+REVIEW_IDS=$(gh api --paginate /repos/{owner}/{repo}/pulls/{number}/reviews \
+  --jq ".[] | select(.user.login | startswith(\"chatgpt-codex-connector\")) | select(.commit_id == \"$HEAD_SHA\") | .id") \
+  || { echo "❌ Could not read PR reviews; cannot tell whether this head was reviewed"; exit 1; }
+REVIEWED=$(echo "$REVIEW_IDS" | grep -c .)
 # Clean only when THREAD_COUNT == 0 (GraphQL fetch from step 3, re-run after the review) and REVIEWED > 0
 ```
 
