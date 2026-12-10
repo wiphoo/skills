@@ -220,9 +220,9 @@ Recommended format:
 Examples:
 
 ```text
-feat/PSE-44-admin-login
-fix/INF-36-sealed-secrets-scheduling
-chore/INF-35-runner-cleanup
+feat/ABC-123-admin-login
+fix/ABC-124-job-scheduling
+chore/ABC-125-cache-cleanup
 ```
 
 ## Commit Rules
@@ -234,7 +234,7 @@ Examples:
 ```text
 fix(auth): isolate api v2 login context
 feat(admin): add login validation state
-chore(infra): document sealed-secrets scheduling
+chore(infra): document job scheduling
 ```
 
 ## Testing Requirements
@@ -506,9 +506,9 @@ Recommended format:
 Examples:
 
 ```text
-feat/PSE-44-admin-login
-fix/INF-36-sealed-secrets-scheduling
-chore/INF-35-runner-cleanup
+feat/ABC-123-admin-login
+fix/ABC-124-job-scheduling
+chore/ABC-125-cache-cleanup
 ```
 
 ## Commit Rules
@@ -520,7 +520,7 @@ Examples:
 ```text
 fix(auth): isolate api v2 login context
 feat(admin): add login validation state
-chore(infra): document sealed-secrets scheduling
+chore(infra): document job scheduling
 ```
 
 ## Testing Requirements
