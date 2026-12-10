@@ -43,7 +43,7 @@ echo ""
 echo "=== 3/7: Checking GitHub Dependabot alerts ==="
 REMOTE=$(git remote get-url origin 2>/dev/null || true)
 if echo "$REMOTE" | grep -qE '(github\.com[:/])'; then
-  OWNER_REPO=$(echo "$REMOTE" | sed -E 's|.*github\.com[:/]([^/]+/[^.]+)(\.git)?$|\1|')
+  OWNER_REPO=$(echo "$REMOTE" | sed -E 's|.*github\.com[:/]||; s|/$||; s|\.git$||')
   if command -v gh &>/dev/null; then
     ALERTS=$(gh api "/repos/$OWNER_REPO/dependabot/alerts?state=open&per_page=1" --jq 'length' 2>/dev/null || echo "0")
     echo "[*] Open Dependabot alerts: $ALERTS"
