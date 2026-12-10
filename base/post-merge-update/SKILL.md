@@ -27,7 +27,13 @@ If the provider or repository is ambiguous, ask. Do not infer a work item from a
 
 Continue only when the PR/MR is confirmed merged. If it is open, closed without merge, or unavailable, stop and report the exact state. Use the actual base branch from the merge request; never assume `main`.
 
-### 3. Resolve the work item and source
+### 3. Postcheck
+
+Read what CI did on the merge commit before reporting anything as done. Use the provider's native integration first (for GitHub, GitHub MCP). If it cannot read check runs or job logs, say so, show the command, and only then use a read-only fallback such as `gh run list --commit <sha>`; never use a write command for this step.
+
+For each workflow and job on the merge commit, report passed, failed, or still queued or running. State the cause of a failure only after its log has been read; otherwise write "not read". Name what is unverified: jobs that had not finished, checks that do not run on the base branch, and anything this step cannot read. A merge alone is never evidence that the change works. If any job failed or has not finished, put that result in the work-item comment and ask before applying a status transition.
+
+### 4. Resolve the work item and source
 
 Use, in order:
 
@@ -37,13 +43,13 @@ Use, in order:
 
 Confirm the identifier and tracker before writing. If no unambiguous item is found, report the merge and ask for the item rather than updating a guessed record.
 
-### 4. Update the source record
+### 5. Update the source record
 
 Read the work item with its native integration. Add a concise comment containing the PR/MR link, merge commit when available, base branch, and next validation step. If a target status was supplied, fetch available transitions and use the exact source-specific transition matching it. If it is unavailable, report the available choices and do not force a status.
 
 Do not assume Jira, Jira status names, or Jira commands for GitHub Issues, GitLab, Linear, or another tracker. If the source supports comments but not status transitions, add the comment and report that limitation.
 
-### 5. Synchronize the local repository
+### 6. Synchronize the local repository
 
 Before changing branches, check for local modifications and do not discard them. A bare `git pull` follows the branch's configured upstream, which may be a fork or mirror, so pull only from a remote whose host and repository path match the merge request's repository. If no remote matches, do not sync this checkout.
 
@@ -71,6 +77,7 @@ If the worktree is dirty, no remote matches, the branch is unavailable, or the p
 Report:
 
 - PR/MR and confirmed merge state
+- CI results on the merge commit (passed, failed, queued), and what is unverified or not read
 - Work-item source and canonical identifier
 - Comment and status transition result
 - Base branch synchronization result
