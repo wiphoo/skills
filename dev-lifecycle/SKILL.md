@@ -55,8 +55,10 @@ Read title, status, assignee, acceptance criteria. If not actionable, document g
 
 #### Step 3: Worktree
 ```bash
-git worktree add ../<worktree-name> -b <branch-name> <base-branch>
+git worktree add ../<worktree-name> -b <branch-name> <base-branch> && cd ../<worktree-name> \
+  || { echo "❌ Could not create and enter the task worktree"; exit 1; }
 ```
+Run every following step (plan, implement, commit, `gh pr create`) from inside this worktree.
 Branch naming: `<work-item-id>/<short-description>` (lowercase hyphens)
 
 #### Step 4: Plan
@@ -95,7 +97,9 @@ jq -n --arg t "PR opened: <pr-url>" \
 
 #### Step 8: Cleanup
 ```bash
-git worktree remove ../<worktree-name>
+# Run from inside the task worktree: go back to the main checkout, then remove it
+WORKTREE=$(git rev-parse --show-toplevel)
+cd "$(git worktree list --porcelain | sed -n '1s/^worktree //p')" && git worktree remove "$WORKTREE"
 ```
 
 ---
