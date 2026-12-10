@@ -196,8 +196,9 @@ if [[ "${PR_REPO,,}" == "${LOCAL_REPO,,}" ]]; then
   for R in $(git remote); do
     U=$(git remote get-url "$R")
     # owner/repo alone is not enough: a mirror on another host can have the same path
-    case "$U" in
-      "https://$PR_HOST/"*|"https://"*"@$PR_HOST/"*|"ssh://git@$PR_HOST/"*|"git@$PR_HOST:"*) ;;
+    N=$(echo "$U" | sed -E 's#^https://[^/@]+@#https://#')  # drop user@ only before the host, never an @ in the path
+    case "$N" in
+      "https://$PR_HOST/"*|"ssh://git@$PR_HOST/"*|"git@$PR_HOST:"*) ;;
       *) continue ;;
     esac
     S=$(echo "$U" | sed -E 's#(\.git)?/?$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#')
