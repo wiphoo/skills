@@ -16,8 +16,6 @@ description: Overview of the dev-lifecycle umbrella skill: task, pr-feedback and
 
 This umbrella skill provides three deterministic subcommands that guide a code change from issue selection through PR creation, review handling, and post-merge synchronization. It integrates with GitHub (`gh` CLI) and Jira REST API, and delegates to specialized skills for implementation, writing plans, and code‑review handling.
 
-> **Note:** The actual implementation lives under `src/dev_lifecycle/`. This README documents the skill interface and usage.
-
 ---
 
 ## Subcommands (exact keywords required)
