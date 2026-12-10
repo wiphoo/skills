@@ -89,10 +89,23 @@ t_failed_link_reported() {
   check "$FUNCNAME other target still linked" test -L "$SB/t2/foo"
 }
 
+t_relative_repo_gives_absolute_links() {
+  new_sandbox; mkskill base/foo
+  OUT=$(cd "$SB" && SKILLS_REPO=repo "$INSTALL" 2>&1); RC=$?
+  check "$FUNCNAME rc" test "$RC" -eq 0
+  check "$FUNCNAME link" test "$(readlink "$SB/t1/foo")" = "$SB/repo/base/foo"
+}
+t_missing_repo_fails() {
+  new_sandbox
+  OUT=$(SKILLS_REPO="$SB/nope" "$INSTALL" 2>&1); RC=$?
+  check "$FUNCNAME rc" test "$RC" -ne 0
+}
+
 for t in t_links_new_skill t_idempotent_second_run_reports_ok t_real_dir_not_overwritten \
   t_stale_symlink_relinked t_missing_target_skipped t_basename_collision_fails \
   t_ignore_file_resolves_collision t_dry_run_writes_nothing t_dot_dirs_ignored \
-  t_unknown_argument_rejected t_failed_link_reported; do
+  t_unknown_argument_rejected t_failed_link_reported \
+  t_relative_repo_gives_absolute_links t_missing_repo_fails; do
   "$t"
 done
 if [ "$FAILED" -eq 0 ]; then echo "all passed"; else echo "FAILED"; exit 1; fi

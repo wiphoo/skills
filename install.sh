@@ -7,7 +7,7 @@
 # A real directory in a target is never overwritten. Two skills sharing a folder name abort the run
 # unless one is listed (repo-relative path, one per line) in .install-ignore.
 set -u
-REPO=${SKILLS_REPO:-$(cd "$(dirname "$0")" && pwd)}
+REPO=$(cd "${SKILLS_REPO:-$(dirname "$0")}" 2>/dev/null && pwd) || { echo "SKILLS_REPO is not a directory: ${SKILLS_REPO:-$(dirname "$0")}" >&2; exit 1; }
 IFS=: read -r -a TARGETS <<<"${SKILLS_TARGETS:-$HOME/.agents/skills:$HOME/.claude/skills:$HOME/.codex/skills:$HOME/.config/opencode/skills}"
 DRY=0
 case "$*" in
