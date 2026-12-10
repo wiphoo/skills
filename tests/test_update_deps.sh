@@ -11,4 +11,9 @@ printf '#!/bin/sh\necho x\n' >"$SB/bin/node"
 chmod +x "$SB/bin/"*
 PATH="$SB/bin:$PATH" bash "$HERE/base/update-node-deps/scripts/update-deps.sh" >"$SB/out" 2>&1
 if ! grep -q '^npm audit fix' "$SB/calls"; then echo "FAIL: audit findings stopped the script before the fix step"; cat "$SB/out"; exit 1; fi
+# pnpm has no `audit fix` subcommand; remediation is `pnpm audit --fix`
+: >"$SB/calls"; touch "$SB/pnpm-lock.yaml"
+printf '#!/bin/sh\necho "pnpm $*" >>"%s/calls"\nexit 0\n' "$SB" >"$SB/bin/pnpm"; chmod +x "$SB/bin/pnpm"
+PATH="$SB/bin:$PATH" bash "$HERE/base/update-node-deps/scripts/update-deps.sh" >"$SB/out" 2>&1
+if ! grep -q '^pnpm audit --fix' "$SB/calls"; then echo "FAIL: pnpm remediation did not use 'audit --fix'"; cat "$SB/calls"; exit 1; fi
 echo "all passed"

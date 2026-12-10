@@ -78,7 +78,7 @@ rc=0
 echo ""
 echo "=== 6/7: Fixing vulnerabilities ==="
 case "$PM" in
-  pnpm) pnpm audit fix || echo "[!] Some issues could not be auto-fixed" ;;
+  pnpm) pnpm audit --fix || echo "[!] Some issues could not be auto-fixed" ;;
   npm)  npm audit fix || echo "[!] Some issues could not be auto-fixed" ;;
 esac
 
