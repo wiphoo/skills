@@ -158,8 +158,12 @@ The issue may live in a different repository than the current checkout. Choose `
 
 ```bash
 # ISSUE_REPO was set in step 3: the repo of an owner/repo#N reference or explicit issue URL, else the PR's repo
-gh issue comment <issue_number> --repo "$ISSUE_REPO" --body "PR merged: <URL>\nMerge commit: <COMMIT>\nBase branch: <BASE_BRANCH>" \
-  || { echo "❌ Could not add GitHub comment to $ISSUE_REPO#<issue_number>"; exit 1; }  # stop before label/branch sync
+# A heredoc posts real newlines; "\n" inside a quoted --body is posted literally. A failure stops before label/branch sync.
+gh issue comment <issue_number> --repo "$ISSUE_REPO" --body-file - <<EOF || { echo "❌ Could not add GitHub comment to $ISSUE_REPO#<issue_number>"; exit 1; }
+PR merged: <URL>
+Merge commit: <COMMIT>
+Base branch: <BASE_BRANCH>
+EOF
 ```
 
 Update status via label or field (if using GitHub Projects):
@@ -192,8 +196,9 @@ if [[ "${PR_REPO,,}" == "${LOCAL_REPO,,}" ]]; then
   for R in $(git remote); do
     U=$(git remote get-url "$R")
     # owner/repo alone is not enough: a mirror on another host can have the same path
-    case "$U" in
-      "https://$PR_HOST/"*|"https://"*"@$PR_HOST/"*|"ssh://git@$PR_HOST/"*|"git@$PR_HOST:"*) ;;
+    N=$(echo "$U" | sed -E 's#^https://[^/@]+@#https://#')  # drop user@ only before the host, never an @ in the path
+    case "$N" in
+      "https://$PR_HOST/"*|"ssh://git@$PR_HOST/"*|"git@$PR_HOST:"*) ;;
       *) continue ;;
     esac
     S=$(echo "$U" | sed -E 's#(\.git)?/?$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#')

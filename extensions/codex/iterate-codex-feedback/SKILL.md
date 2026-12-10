@@ -55,8 +55,9 @@ if [[ ${#PUSH_URLS[@]} -eq 0 ]]; then PUSH_URLS=("$PUSH_REMOTE"); fi
 for PUSH_URL in "${PUSH_URLS[@]}"; do
   # The owner/repo suffix alone is not enough: git@gitlab.example:alice/repo.git or a local path ending in
   # alice/repo would pass. Require the PR's own host (github.com or a GitHub Enterprise host) too.
-  case "$PUSH_URL" in
-    "https://$PR_HOST/"*|"https://"*"@$PR_HOST/"*|"ssh://git@$PR_HOST/"*|"git@$PR_HOST:"*) ;;
+  N=$(echo "$PUSH_URL" | sed -E 's#^https://[^/@]+@#https://#')  # drop user@ only before the host, never an @ in the path
+  case "$N" in
+    "https://$PR_HOST/"*|"ssh://git@$PR_HOST/"*|"git@$PR_HOST:"*) ;;
     *) echo "❌ $PUSH_REMOTE push URL $PUSH_URL is not on $PR_HOST"; exit 1 ;;
   esac
   PUSH_REPO=$(echo "$PUSH_URL" | sed -E 's#(\.git)?/?$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#')

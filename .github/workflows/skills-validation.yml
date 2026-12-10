@@ -3,10 +3,14 @@ name: Skills Validation
 on:
   push:
     paths:
-      - 'skills/**'
+      - '**.md'
+      - 'LICENSE'
+      - '.github/workflows/skills-validation.yml'
   pull_request:
     paths:
-      - 'skills/**'
+      - '**.md'
+      - 'LICENSE'
+      - '.github/workflows/skills-validation.yml'
 
 jobs:
   validate:
@@ -28,11 +32,11 @@ jobs:
         run: |
           set -e
           FAIL=0
-      # Find all .md files recursively under skills/, excluding .github/
+          # Find all .md files recursively, excluding .github/ and docs/ (not skills)
           MAPFILE=()
           while IFS= read -r -d '' f; do
             MAPFILE+=("$f")
-          done < <(find skills -name '*.md' -not -path '*/.github/*' -print0)
+          done < <(find . -name '*.md' -not -path '*/.github/*' -not -path './docs/*' -print0)
           
           for f in "${MAPFILE[@]}"; do
             if ! head -3 "$f" | grep -q '^---$'; then
@@ -49,13 +53,13 @@ jobs:
       - name: Validate MIT License present
         run: |
           set -e
-          LICENSE_COUNT=$(grep -c "MIT License" skills/LICENSE || true)
+          LICENSE_COUNT=$(grep -c "MIT License" LICENSE || true)
           SKILL_LICENSE_COUNT=0
-      # Find all .md files recursively to check for license reference
+          # Find all .md files recursively to check for license reference
           MAPFILE=()
           while IFS= read -r -d '' f; do
             MAPFILE+=("$f")
-          done < <(find skills -name '*.md' -not -path '*/.github/*' -print0)
+          done < <(find . -name '*.md' -not -path '*/.github/*' -not -path './docs/*' -print0)
           
           for f in "${MAPFILE[@]}"; do
             if grep -q "MIT License" "$f" 2>/dev/null; then
@@ -64,7 +68,7 @@ jobs:
           done
           echo "Found $SKILL_LICENSE_COUNT skill files referencing MIT License"
           if [ "$LICENSE_COUNT" -lt 1 ]; then
-            echo "FAIL: skills/LICENSE missing MIT License"
+            echo "FAIL: LICENSE missing MIT License"
             exit 1
           fi
 
@@ -72,11 +76,11 @@ jobs:
         run: |
           set -e
           ISSUES=0
-      # Find all .md files recursively
+          # Find all .md files recursively
           MAPFILE=()
           while IFS= read -r -d '' f; do
             MAPFILE+=("$f")
-          done < <(find skills -name '*.md' -not -path '*/.github/*' -print0)
+          done < <(find . -name '*.md' -not -path '*/.github/*' -not -path './docs/*' -print0)
           
           for f in "${MAPFILE[@]}"; do
             NAME=$(grep "^name:" "$f" | sed 's/name: //')
@@ -90,10 +94,10 @@ jobs:
       - name: Summarize skill files
         run: |
           echo "=== Skills Directory ==="
-          find skills -type f -not -path '*/.github/*' | sort
+          find . -type f -not -path './.git/*' -not -path '*/.github/*' -not -path './docs/*' | sort
           echo
           echo "=== File Count ==="
-          find skills -name '*.md' -not -path '*/.github/*' | wc -l
+          find . -name '*.md' -not -path '*/.github/*' -not -path './docs/*' | wc -l
           echo
           echo "=== License ==="
-          head -5 skills/LICENSE
+          head -5 LICENSE
