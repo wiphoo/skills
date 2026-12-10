@@ -450,6 +450,19 @@ echo "Initializing shared repository agent context in: $ROOT"
 
 mkdir -p scripts
 
+# An existing AGENTS.md symlink (e.g. -> CLAUDE.md) would become circular once its target is relinked:
+# turn it into a regular file holding the same content first.
+if [[ -L "$CANONICAL" ]]; then
+  if [[ -e "$CANONICAL" ]]; then
+    tmp="$(mktemp)"
+    cat "$CANONICAL" > "$tmp"
+    chmod 644 "$tmp"
+    mv "$tmp" "$CANONICAL"
+  else
+    rm "$CANONICAL"
+  fi
+fi
+
 if [[ ! -f "$CANONICAL" ]]; then
   cat > "$CANONICAL" <<'EOF'
 # Repository Agent Instructions
