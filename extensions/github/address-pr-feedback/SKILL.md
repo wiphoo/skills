@@ -37,7 +37,10 @@ No MCP required — use `gh` and the REST API directly.
 
 5. **Reply in comment via CLI**
    - Post on the original review comment:  
-     `gh api -X POST /repos/{owner}/{repo}/pulls/{number}/comments/<comment_id>/replies -f body='...'`
+     ```bash
+     gh api -X POST /repos/{owner}/{repo}/pulls/{number}/comments/<comment_id>/replies -f body='...' \
+       || { echo "❌ Reply failed; leave the thread unresolved"; exit 1; }
+     ```
    - Include what changed and exact check results.
 
 6. **Resolve or keep unresolved**
