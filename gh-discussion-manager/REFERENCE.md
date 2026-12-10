@@ -25,6 +25,7 @@ Read file at comment location; classify (correctness / security / behavior / sty
 ### 4. Reply via CLI
 - Inline/reply: `gh api -X POST repos/{o}/{r}/pulls/{pr}/comments/<comment_id>/replies -f body="Reply + evidence"`
 - Top-level PR: `gh pr comment {pr} --body "..."`
+- If the reply command fails, stop and **leave the thread unresolved**.
 
 ### 5. Resolve / keep unresolved
 - Resolved when fully addressed: `gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread_id>`

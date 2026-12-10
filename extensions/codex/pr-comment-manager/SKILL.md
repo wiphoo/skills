@@ -32,13 +32,15 @@ Always read file and surrounding code at the comment location before deciding. N
 
 ```bash
 gh api -X POST /repos/{owner}/{repo}/pulls/{number}/comments/<comment_id>/replies \
-  -f body='Fixed: changed X; tests pass (results: ...)'
+  -f body='Fixed: changed X; tests pass (results: ...)' \
+  || { echo "❌ Reply failed; leave the thread unresolved"; exit 1; }
 ```
 
 For pushback:
 ```bash
 gh api -X POST /repos/{owner}/{repo}/pulls/{number}/comments/<comment_id>/replies \
-  -f body='Pushback: reason; evidence: ...'
+  -f body='Pushback: reason; evidence: ...' \
+  || { echo "❌ Reply failed; leave the thread unresolved"; exit 1; }
 ```
 
 Always include what changed and exact check results.

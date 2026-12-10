@@ -24,7 +24,8 @@ query($o:String!,$r:String!,$n:Int!,$endCursor:String){repository(owner:$o,name:
   --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)'
 
 # Reply to thread (comment_id = first comment's databaseId)
-gh api -X POST repos/{o}/{r}/pulls/{pr}/comments/{comment_id}/replies -f body="..."
+gh api -X POST repos/{o}/{r}/pulls/{pr}/comments/{comment_id}/replies -f body="..." \
+  || { echo "❌ Reply failed; leave the thread unresolved"; exit 1; }
 
 # Resolve thread (thread id = GraphQL node id)
 gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id={id}
