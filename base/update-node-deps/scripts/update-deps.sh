@@ -63,17 +63,17 @@ fi
 echo ""
 echo "=== 4/7: Checking outdated packages ==="
 case "$PM" in
-  pnpm) pnpm outdated ;;
+  pnpm) pnpm outdated || true ;;  # exits 1 when anything is outdated
   npm)  npm outdated 2>/dev/null || true ;;
 esac
 
 # ---- 6. audit & fix ----
 echo ""
 echo "=== 5/7: Initial vulnerability audit ==="
-case "$PM" in
-  pnpm) pnpm audit ;;
-  npm)  npm audit ;;
-esac
+# audit exits nonzero when it finds vulnerabilities, which is the case we want to fix, so do not abort
+rc=0
+"$PM" audit || rc=$?
+[ "$rc" -eq 0 ] || echo "[!] $PM audit exited $rc (vulnerabilities found, or audit could not run); continuing to fix"
 
 echo ""
 echo "=== 6/7: Fixing vulnerabilities ==="

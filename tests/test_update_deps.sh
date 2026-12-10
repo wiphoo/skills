@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# update-deps.sh must keep going to the fix step when the initial audit exits nonzero (vulnerabilities found).
+set -u
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+SB=$(mktemp -d); mkdir "$SB/bin"
+echo '{"name":"x"}' >"$SB/package.json"
+# stubs: git reports the sandbox as repo root; npm audit exits 1 like it does when vulnerabilities exist
+printf '#!/bin/sh\n[ "$1" = rev-parse ] && echo "%s"; exit 0\n' "$SB" >"$SB/bin/git"
+printf '#!/bin/sh\necho "npm $*" >>"%s/calls"\n[ "$1" = audit ] && [ "${2:-}" != fix ] && exit 1\nexit 0\n' "$SB" >"$SB/bin/npm"
+printf '#!/bin/sh\necho x\n' >"$SB/bin/node"
+chmod +x "$SB/bin/"*
+PATH="$SB/bin:$PATH" bash "$HERE/base/update-node-deps/scripts/update-deps.sh" >"$SB/out" 2>&1
+if ! grep -q '^npm audit fix' "$SB/calls"; then echo "FAIL: audit findings stopped the script before the fix step"; cat "$SB/out"; exit 1; fi
+echo "all passed"
