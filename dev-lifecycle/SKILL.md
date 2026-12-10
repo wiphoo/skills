@@ -136,7 +136,8 @@ Classify feedback as **apply** or **pushback**:
 
 # Reply to thread (CRITICAL: reply on the thread's original comment_id)
 gh api -X POST "/repos/{owner}/{repo}/pulls/{number}/comments/<comment_id>/replies" \
-  -f body="Fixed: <what changed>; tests pass (<results>)"
+  -f body="Fixed: <what changed>; tests pass (<results>)" \
+  || { echo "❌ Reply failed; leave the thread unresolved"; exit 1; }
 ```
 **Key requirement:** Reply must target the exact comment ID from the thread.
 
@@ -219,11 +220,7 @@ fi
 ```
 
 #### Step 5: Sync Local Branch
-```bash
-[[ -z "$(git status --porcelain)" ]] || { echo "❌ Dirty worktree (incl. untracked files) — not switching branches"; exit 1; }  # git switch would carry local edits onto the base branch
-git switch <base-branch>
-git pull --ff-only
-```
+Follow step 5 of `extensions/post-merge-update`, which verifies the checkout and the remote before pulling with `--ff-only`.
 Stop if worktree dirty, branch unavailable, or pull cannot fast-forward.
 
 ---
@@ -238,8 +235,6 @@ Stop if worktree dirty, branch unavailable, or pull cannot fast-forward.
 | `pr-feedback` | codex | `extensions/codex/iterate-codex-feedback` |
 | `post-merge` | github | `base/post-merge-update` |
 | `post-merge` | jira | `extensions/post-merge-update` |
-
-*Exact delegation mapping will be refined in implementation plan*
 
 ---
 
