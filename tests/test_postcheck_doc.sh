@@ -9,7 +9,7 @@ section=$(awk '/^### [0-9]+\. Postcheck$/{p=1;next} /^### /{p=0} p' "$F")
 report=$(awk '/^## Completion Report$/{p=1;next} /^## /{p=0} p' "$F")
 
 need "heading '### N. Postcheck' exists"            "grep -q -E '^### [0-9]+\. Postcheck$' \"$F\""
-need "Postcheck comes before 'Resolve the work item'" "awk '/Postcheck\$/{a=NR} /Resolve the work item\$/{b=NR} END{exit !(a&&b&&a<b)}' \"$F\""
+need "Postcheck comes before 'Resolve the work item'" "awk '/Postcheck\$/{a=NR} /^### .*Resolve the work item/{b=NR} END{exit !(a&&b&&a<b)}' \"$F\""
 need "section says 'not read'"                      "printf '%s' \"\$section\" | grep -q 'not read'"
 need "section says 'unverified'"                    "printf '%s' \"\$section\" | grep -q -i 'unverified'"
 need "section says gh fallback is 'read-only'"      "printf '%s' \"\$section\" | grep -q 'read-only'"
