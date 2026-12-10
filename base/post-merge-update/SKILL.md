@@ -31,7 +31,7 @@ Continue only when the PR/MR is confirmed merged. If it is open, closed without 
 
 Read what CI did on the merge commit before reporting anything as done. Use the provider's native integration first (for GitHub, GitHub MCP). If it cannot read check runs or job logs, say so, show the command, and only then use a read-only fallback such as `gh run list --commit <sha>`; never use a write command for this step.
 
-For each workflow and job on the merge commit, report passed, failed, or still queued or running. State the cause of a failure only after its log has been read; otherwise write "not read". Name what is unverified: jobs that had not finished, checks that do not run on the base branch, and anything this step cannot read. A merge alone is never evidence that the change works.
+For each workflow and job on the merge commit, report passed, failed, or still queued or running. State the cause of a failure only after its log has been read; otherwise write "not read". Name what is unverified: jobs that had not finished, checks that do not run on the base branch, and anything this step cannot read. A merge alone is never evidence that the change works. If any job failed or has not finished, put that result in the work-item comment and ask before applying a status transition.
 
 ### 4. Resolve the work item and source
 

@@ -13,7 +13,8 @@ need "Postcheck comes before 'Resolve the work item'" "awk '/Postcheck\$/{a=NR} 
 need "section says 'not read'"                      "printf '%s' \"\$section\" | grep -q 'not read'"
 need "section says 'unverified'"                    "printf '%s' \"\$section\" | grep -q -i 'unverified'"
 need "section says gh fallback is 'read-only'"      "printf '%s' \"\$section\" | grep -q 'read-only'"
-need "existing dirty-worktree stop is kept"         "grep -q 'Dirty worktree' \"$F\""
+need "failed or unfinished CI holds back the transition" "printf '%s' \"\$section\" | grep -q 'ask before'"
+need "existing dirty-worktree stop is kept"        "grep -q 'Dirty worktree' \"$F\""
 need "Completion Report lists CI results"           "printf '%s' \"\$report\" | grep -q 'CI'"
 
 if [ "$FAILED" -eq 0 ]; then echo "all passed"; else echo "FAILED"; exit 1; fi

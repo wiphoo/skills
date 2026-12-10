@@ -70,9 +70,29 @@ t_dot_dirs_ignored() {
   check "$FUNCNAME foo linked" test -L "$SB/t1/foo"
 }
 
+t_unknown_argument_rejected() {
+  new_sandbox; mkskill base/foo
+  for a in --help -n --dryrun; do
+    run "$a"
+    check "$FUNCNAME $a rc" test "$RC" -eq 2
+    check "$FUNCNAME $a wrote nothing" test ! -e "$SB/t1/foo"
+  done
+  run -v --dry-run
+  check "$FUNCNAME extra arg rc" test "$RC" -eq 2
+}
+t_failed_link_reported() {
+  [ "$(id -u)" -eq 0 ] && return 0 # root ignores directory permissions
+  new_sandbox; mkskill base/foo; chmod 555 "$SB/t1"; run; chmod 755 "$SB/t1"
+  check "$FUNCNAME rc" test "$RC" -ne 0
+  check "$FUNCNAME line" has '^failed foo '
+  check "$FUNCNAME not reported linked" bash -c "! printf '%s\n' \"\$1\" | grep -q -E '^linked foo .*/t1\$'" _ "$OUT"
+  check "$FUNCNAME other target still linked" test -L "$SB/t2/foo"
+}
+
 for t in t_links_new_skill t_idempotent_second_run_reports_ok t_real_dir_not_overwritten \
   t_stale_symlink_relinked t_missing_target_skipped t_basename_collision_fails \
-  t_ignore_file_resolves_collision t_dry_run_writes_nothing t_dot_dirs_ignored; do
+  t_ignore_file_resolves_collision t_dry_run_writes_nothing t_dot_dirs_ignored \
+  t_unknown_argument_rejected t_failed_link_reported; do
   "$t"
 done
 if [ "$FAILED" -eq 0 ]; then echo "all passed"; else echo "FAILED"; exit 1; fi
